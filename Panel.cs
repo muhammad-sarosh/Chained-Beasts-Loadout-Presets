@@ -252,7 +252,8 @@ public sealed partial class Plugin {
   var bg=Box(x,y,w,h,col,bar);
   FitBar(bg,new Rect(x-w/2,y-h/2,w,h),false);
   keys.Add(title.StartsWith("PLAYER ")?"seat":title);
-  Label(title,x,y,w-18,h,28,Cream);
+  bool launcher=title.StartsWith("PRESETS ");
+  Label(title,launcher?x+12:x,y,launcher?w*.52f:w-18,h,28,Cream);
   buttons.Add((new Rect(x-w/2,y-h/2,w,h),bg,col,()=>{
    if(title=="CANCEL"||title=="CLOSE")Sound("back");
    else if(title!="EQUIP"&&open)Sound("click");
@@ -282,16 +283,25 @@ public sealed partial class Plugin {
   layer.sizeDelta=new Vector2(1920,1080);
   dirty=true;
  }
+ static bool focusFirstRow;
+ static void ChangePage(int direction){
+  page+=direction;
+  selected=page*5;
+  status="";
+  focusFirstRow=true;
+  dirty=true;
+ }
  static void Draw(){
   for(int i=layer.childCount-1;i>=0;i--)Object.Destroy(layer.GetChild(i).gameObject);
-  var previous=Current;
+  var previous=focusFirstRow?"row"+selected:Current;
+  focusFirstRow=false;
   buttons.Clear();keys.Clear();caret=null;
   focus=controller!=null&&open?0:-1;
-  if(!open){Button("PRESETS   F6 / R3",1700,55,330,66,()=>OpenFrom(Mouse.current));return;}
+  if(!open){Button("PRESETS   F6 / R3",1685,55,368,66,()=>OpenFrom(Mouse.current));return;}
   Box(960,540,6000,6000,new Color(0.04f,.03f,.1f,.68f));
   Box(960,545,1030,770,Color.white,frame);
   // The original Fight artwork shares the frame's near-black fill.
-  Box(960,550,948,678,new Color32(44,35,58,255));
+  Box(960,550,948,678,Color.white,Backdrop()).raycastTarget=false;
   Box(960,196,460,104,Color.white,plate);
   Label("BUILD PRESETS",960,195,385,70,42,Cream);
   pointer=Box(-100,-100,15,15,Gold).rectTransform;
@@ -329,7 +339,7 @@ public sealed partial class Plugin {
    Label(Local(StringManager.GetBeastSkillName(b.Beast,b.Variant),Words(b.Beast.ToString())).ToUpperInvariant(),1174,378,420,60,40,Gold);
    Label(Local(StringManager.GetCosmeticName(b.Outfit),Words(b.Outfit.ToString().Replace("Cosmetic_",""))),1174,427,410,44,29,Cream);
    Label((b.Gender==0?"Male":"Female")+"    /    "+Colour(b.Colour),1174,465,380,38,23,Cream);
-   Label("TATTOOS   "+b.Slots.Count(t=>t!=TattooType.None)+" / "+b.Slots.Length,1174,506,380,40,24,Gold);
+   Label("TATTOOS",1174,506,380,40,24,Gold);
    for(int j=0;j<b.Slots.Length;j++){
     var tattoo=b.Slots[j];float y=549+j*45;
     Box(1025,y,39,39,Purple);
@@ -338,9 +348,9 @@ public sealed partial class Plugin {
     Label(tattoo==TattooType.None?"Empty":Local(StringManager.GetTattooName(tattoo),Words(tattoo.ToString())),1213,y,303,41,22,Cream).alignment=TextAlignmentOptions.Left;
    }
    Button("EQUIP",1174,704,350,72,()=>Begin(b));
-   if(page>0)Button("<",600,733,96,53,()=>{page--;selected=page*5;});
+   if(page>0)Button("<",600,733,96,53,()=>ChangePage(-1));
    Label((page+1)+" / "+((items.Count+4)/5),738,733,130,48,24,Cream);
-   if((page+1)*5<items.Count)Button(">",876,733,96,53,()=>{page++;selected=page*5;});
+   if((page+1)*5<items.Count)Button(">",876,733,96,53,()=>ChangePage(1));
    Button("RENAME",641,800,205,59,()=>Edit("Rename"));
    Button("REPLACE",852,800,205,59,()=>Edit("Replace"));
    Button("DELETE",1063,800,205,59,()=>Edit("Delete"));

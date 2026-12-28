@@ -39,6 +39,17 @@ public sealed partial class Plugin {
  Toggle();Edit("New");draft="Arena champion";Confirm();
  Edit("New");draft="Gladiator";Confirm();dirty=true;break;
  case 3:
+ for(int i=0;i<4;i++)items.Add(Build.Capture(g,slot,"Page check "+i));
+ dirty=true;step=12;break;
+ case 12:
+ focus=keys.IndexOf(">");ControllerAccept();step=13;break;
+ case 13:
+ log.LogInfo($"Next page focus {Current} selected {selected} players {count}");
+ focus=keys.IndexOf("<");ControllerAccept();step=14;break;
+ case 14:
+ log.LogInfo($"Previous page focus {Current} selected {selected} players {count}");
+ items.RemoveRange(2,4);dirty=true;step=15;break;
+ case 15:
  foreach(var key in new[]{"RENAME","DELETE","CLOSE","REPLACE","row0","row1"}){
   focus=keys.IndexOf(key);Move(key.StartsWith("row")?1:-2);
   log.LogInfo(key+" -> "+Current);

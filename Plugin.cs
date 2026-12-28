@@ -4,7 +4,7 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using UnityEngine;
 namespace BeastPresets;
-[BepInPlugin("chainedbeasts.presets","Beast Presets","1.2.1")]
+[BepInPlugin("chainedbeasts.presets","Beast Presets","1.3.0")]
 public sealed partial class Plugin:BasePlugin {
  static BepInEx.Logging.ManualLogSource log;
  public override void Load(){
@@ -33,4 +33,3 @@ public sealed partial class Plugin:BasePlugin {
  }catch(Exception e){pending=null;status="Could not complete action";dirty=true;if(Time.realtimeSinceStartup>lastError){log.LogError(e);lastError=Time.realtimeSinceStartup+5;}}
  }
 }
-
