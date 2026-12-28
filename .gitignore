@@ -1,0 +1,8 @@
+Smoke/
+Backups/
+.dotnet/
+*.rsp
+*.dll
+*.zip
+*.log
+*.png
