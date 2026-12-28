@@ -30,6 +30,7 @@ public sealed partial class Plugin {
   keyboard=null;controller=null;
  }
  static Gamepad controller;
+ static readonly HashSet<int> heldSticks=new();
  static bool SelectSeat(int start,int attempts){
   var locals=NetworkSession.Instance.LocalClients;
   for(int j=0;j<attempts;j++){
@@ -53,8 +54,20 @@ public sealed partial class Plugin {
    if(assigned.Pointer==device.Pointer){target=i;break;}
    if(pad==null&&(assigned.Pointer==Keyboard.current?.Pointer||assigned.Pointer==Mouse.current?.Pointer))target=i;
   }
-  if(target<0&&pad!=null)return;
+  if(target<0&&pad!=null){
+   if(count==1)target=0;
+   else{
+    var mapped=GameInput.GetDeviceClient(pad);
+    for(int i=0;i<count;i++){
+     var id=locals[i];
+     if((mapped!=null&&id.LocalID==mapped.LocalID&&id.NetworkID==mapped.NetworkID)||
+        GameInput.GetClientInput(id)?.Device?.Pointer==pad.Pointer){target=i;break;}
+    }
+   }
+   if(target<0){log.LogWarning("R3: no local seat assigned to "+pad.name);return;}
+  }
   if(!SelectSeat(target<0?0:target,target<0?count:1))return;
+  if(pad!=null)log.LogInfo($"R3: {pad.name} opened presets for P{slot+1}");
   controller=pad;
   Toggle();
  }
@@ -121,7 +134,11 @@ public sealed partial class Plugin {
    var pads=Gamepad.all;
    for(int i=0;i<pads.Count;i++){
     var pad=pads[i];
-    if(!pad.enabled||pad.leftStickButton.isPressed||!pad.rightStickButton.wasPressedThisFrame)continue;
+    if(!pad.enabled)continue;
+    var stick=pad.rightStickButton;
+    if(!stick.isPressed&&!stick.wasPressedThisFrame){heldSticks.Remove(pad.deviceId);continue;}
+    if(!heldSticks.Add(pad.deviceId)||pad.leftStickButton.isPressed)continue;
+    log.LogInfo($"R3 detected on {pad.name}, {count} local players");
     if(!open||controller?.Pointer==pad.Pointer)OpenFrom(pad,pad);
     break;
    }
@@ -284,5 +301,6 @@ public sealed partial class Plugin {
   pointer.SetAsLastSibling();
  }
 }
+
 
 
