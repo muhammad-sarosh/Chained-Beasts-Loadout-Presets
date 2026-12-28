@@ -6,6 +6,8 @@ For Chained Beasts 1.2.0 (Steam build 27542405). Choose one installation method.
 
 ### Chained Beasts Mod Manager
 
+[Download BeastManager](https://github.com/muhammad-sarosh/BeastManager/releases/latest)
+
 Close the game and import **ChainedBeasts-Presets-1.3.1.zip** directly into the manager's Library. Accept the loader prompt if needed and enable **Loadout Presets** in your profile. Use the manager's update check or import a newer release ZIP. Disabling or removing the plugin leaves your saved presets in place.
 
 ### Standalone installer
