@@ -1,0 +1,240 @@
+using System;
+using System.Linq;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.InputSystem;
+using TMPro;
+using Il2CppInterop.Runtime;
+using Object=UnityEngine.Object;
+namespace BeastPresets;
+
+public sealed partial class Plugin {
+ static GameObject root;
+ static GameServerLobby lobby;
+ static ClientIdentifier client;
+ static int slot,seat,count,page,selected;
+ static int focus=-1;
+ static RectTransform pointer;
+ static string Words(string s)=>System.Text.RegularExpressions.Regex.Replace(s,@"(?<=[a-z])(?=[A-Z])"," ");
+ static bool dirty,open;
+ static string status="",edit="",draft="";
+ static List<Build> items;
+ static Sprite plate,frame,bar;
+ static Keyboard keyboard;
+ static Il2CppSystem.Action<char> listener;
+ static bool AllowInput()=>!open||root==null;
+ static void Close(){
+  open=false;dirty=true;edit="";status="";pending=null;
+  if(keyboard!=null&&listener!=null)keyboard.remove_onTextInput(listener);
+  keyboard=null;
+ }
+ static void Toggle(){
+  if(open){Close();return;}
+  items=Library.Read();selected=0;page=0;open=true;dirty=true;
+  keyboard=Keyboard.current;
+  listener??=(Il2CppSystem.Action<char>)(Action<char>)(ch=>{
+   if((edit=="New"||edit=="Rename")&&!char.IsControl(ch)&&draft.Length<26){draft+=ch;dirty=true;}
+  });
+  keyboard?.add_onTextInput(listener);
+ }
+ static void Edit(string mode){
+  edit=mode;draft=mode=="Rename"?items[selected].Name:"";status="";
+ }
+ static void Confirm(){
+  var copy=new List<Build>(items);
+  string name=draft.Trim();
+  if((edit=="New"||edit=="Rename")&&name==""){status="Enter a name";return;}
+  switch(edit){
+   case "Delete":copy.RemoveAt(selected);break;
+   case "New":copy.Insert(0,Build.Capture(lobby,slot,name));break;
+   case "Replace":copy[selected]=Build.Capture(lobby,slot,items[selected].Name);break;
+   case "Rename":
+    var prior=copy[selected].Name;
+    copy[selected].Name=name;
+    try{Library.Write(copy);}catch{copy[selected].Name=prior;throw;}
+    edit="";status="Renamed";return;
+  }
+  Library.Write(copy);items=copy;
+  selected=edit=="New"?0:Math.Max(0,Math.Min(selected,items.Count-1));
+  page=selected/5;edit="";status="Saved";
+ }
+ static void Frame(GameServerLobby g){
+  if(root==null||lobby!=g){Close();lobby=g;seat=0;Setup(g);}
+  var locals=NetworkSession.Instance.LocalClients;
+  int n=locals.Cast<Il2CppSystem.Collections.Generic.ICollection<ClientIdentifier>>().Count;
+  if(n!=count){Close();seat=0;count=n;}
+  if(n==0||g.IsGameLaunching||g.uiState.isRestoringCheckpoint||g.uiState.gameStarting){
+   if(root.activeSelf){Close();root.SetActive(false);}return;
+  }
+  client=locals[seat];slot=(int)client.PlayerIndex;
+  if(slot<0||slot>=g.uiState.connected.Length||!g.uiState.connected[slot]||g.uiState.GetState(slot)==GameServerLobby.eState.READY){
+   if(open)Close();
+   if(n>1){seat=(seat+1)%n;dirty=true;}
+   root.SetActive(false);return;
+  }
+  root.SetActive(true);
+  if(pending!=null){
+   if(client.LocalID!=owner){Close();return;}
+   if(pending.Current())Advance();
+   else if(Time.realtimeSinceStartup>deadline){pending=null;status=waiting+" unavailable. Check build";dirty=true;}
+  }
+  var k=Keyboard.current;
+  if(k!=null&&pending==null){
+   if(k.f6Key.wasPressedThisFrame)Toggle();
+   else if(open&&k.escapeKey.wasPressedThisFrame){if(edit=="")Close();else Edit("");dirty=true;}
+   else if(edit!=""){
+    if(k.backspaceKey.wasPressedThisFrame&&draft.Length>0){draft=draft[..^1];dirty=true;}
+    if(k.enterKey.wasPressedThisFrame&&edit!="Delete"){Confirm();dirty=true;}
+   }
+  }
+  if(dirty){Draw();dirty=false;return;}
+  if(pending!=null)return;
+  if(open&&edit==""&&k!=null){
+   if(k.tabKey.wasPressedThisFrame||k.downArrowKey.wasPressedThisFrame)focus=(focus+1)%buttons.Count;
+   if(k.upArrowKey.wasPressedThisFrame)focus=(focus<1?buttons.Count:focus)-1;
+   if(k.enterKey.wasPressedThisFrame&&focus>=0){dirty=true;buttons[focus].action();return;}
+  }
+  var m=Mouse.current;
+  if(m!=null&&m.delta.ReadValue().sqrMagnitude>0)focus=-1;
+  var pos=m==null?new Vector2(-500,-500):m.position.ReadValue();
+  float scale=Math.Min(Screen.width/1920f,Screen.height/1080f);
+  var point=new Vector2(960+(pos.x-Screen.width*.5f)/scale,540-(pos.y-Screen.height*.5f)/scale);
+  if(open&&pointer!=null){
+   pointer.gameObject.SetActive(!Cursor.visible&&focus<0);
+   pointer.anchoredPosition=new Vector2(point.x-960,540-point.y);
+  }
+
+  foreach(var b in buttons){
+   bool hover=focus<0?b.bounds.Contains(point):buttons[focus].image==b.image;
+   b.image.color=hover?new Color32(169,66,93,255):b.normal;
+   if(b.image.sprite!=null)b.image.transform.localScale=hover?new Vector3(1.09f,1.09f,1):Vector3.one;
+   if(b.bounds.Contains(point)&&m!=null&&m.leftButton.wasPressedThisFrame){dirty=true;b.action();break;}
+  }
+ }
+ static TMP_Text sample;
+ static RectTransform layer;
+ static readonly List<(Rect bounds,Image image,Color normal,Action action)> buttons=new();
+ static Color Ink=new Color32(17,18,30,255), Cream=new Color32(244,237,219,255),
+ Purple=new Color32(48,34,75,255), Red=new Color32(219,68,96,255), Gold=new Color32(255,207,108,255);
+ static RectTransform Node(string name,Transform parent){
+  var go=new GameObject(name,new Il2CppSystem.Type[]{Il2CppType.Of<RectTransform>()});
+  var rt=go.GetComponent<RectTransform>();
+  rt.SetParent(parent,false);
+  return rt;
+ }
+ static RectTransform Place(string name,float x,float y,float w,float h){
+  var r=Node(name,layer);
+  r.sizeDelta=new Vector2(w,h);
+  r.anchoredPosition=new Vector2(x-960,540-y);
+  return r;
+ }
+ static Image Box(float x,float y,float w,float h,Color color,Sprite sprite=null){
+  var img=Place("Backing",x,y,w,h).gameObject.AddComponent<Image>();
+  img.color=color;
+  img.sprite=sprite;
+  return img;
+ }
+ static void Label(string text,float x,float y,float w,float h,float size,Color color){
+  var t=Place("Label",x,y,w,h).gameObject.AddComponent<TextMeshProUGUI>();
+  t.font=sample.font;
+  t.raycastTarget=false;
+  t.richText=false;
+  t.alignment=TextAlignmentOptions.Center;
+  t.enableWordWrapping=false;
+  t.enableAutoSizing=true;
+  t.fontSizeMax=size;t.fontSizeMin=14;
+  t.overflowMode=TextOverflowModes.Ellipsis;
+  t.color=color;t.text=text;
+ }
+ static void Button(string title,float x,float y,float w,float h,Action press,bool primary=false){
+  var col=primary?Purple:Ink;
+  if(bar!=null)col=Color.white;
+  var bg=Box(x,y,w,h,col,bar);
+  if(primary)Box(x,y+h/2-2,w-8,4,Red);
+  Label(title,x,y,w-18,h,28,Cream);
+  buttons.Add((new Rect(x-w/2,y-h/2,w,h),bg,col,press));
+ }
+ static void Setup(GameServerLobby g){
+  sample=g.ui.pages[0].displayName;
+  foreach(var a in g.ui.pages[0].GetComponentsInChildren<Image>(true)){
+   switch(a.sprite?.name){
+    case "CB_Lobby_NamePlate":plate=a.sprite;break;
+    case "CB_Lobby_Player_Beast_DescBox":frame=a.sprite;break;
+    case "CB_Lobby_ReadySelect_Button_Static":bar=a.sprite;break;
+   }
+  }
+  root=Node("Beast presets",null).gameObject;
+  var canvas=root.AddComponent<Canvas>();
+  canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+  var scaler=root.AddComponent<CanvasScaler>();
+  scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;
+  scaler.referenceResolution=new Vector2(1920,1080);
+  scaler.screenMatchMode=CanvasScaler.ScreenMatchMode.Expand;
+  canvas.sortingOrder=23000;
+  root.AddComponent<GraphicRaycaster>();
+  layer=Node("Panel",root.transform);
+  layer.sizeDelta=new Vector2(1920,1080);
+  dirty=true;
+ }
+ static void Draw(){
+  for(int i=layer.childCount-1;i>=0;i--)Object.Destroy(layer.GetChild(i).gameObject);
+  buttons.Clear();focus=-1;
+  if(!open){Button("PRESETS   F6",1700,55,300,66,Toggle);return;}
+  Box(960,540,6000,6000,new Color(0.04f,.03f,.1f,.68f));
+  Box(960,545,1030,770,Color.white,frame);
+  Box(960,196,460,104,Color.white,plate);
+  Label("BUILD PRESETS",960,195,385,70,42,Cream);
+  pointer=Box(-100,-100,15,15,Gold).rectTransform;
+  pointer.localEulerAngles=new Vector3(0,0,45);
+  pointer.GetComponent<Image>().raycastTarget=false;
+  Label(status,960,844,800,44,26,Gold);
+  if(edit!=""){
+   Label(edit=="New"?"Save current build":edit+" preset?",960,387,760,80,42,Cream);
+   Box(960,490,640,86,Ink);
+   Label(edit=="New"||edit=="Rename"?draft+"|":items[selected].Name,960,490,600,70,36,Gold);
+   Button("CANCEL",790,650,270,72,()=>Edit(""));
+   Button(edit=="Delete"?"DELETE":"SAVE",1130,650,270,72,Confirm,true);
+   pointer.SetAsLastSibling();return;
+  }
+  if(count>1)Button("PLAYER "+(slot+1)+"  >",663,293,315,62,()=>{seat=(seat+1)%count;status="";});
+  else Label("PLAYER "+(slot+1),676,293,300,60,26,Gold);
+  Button("+ NEW PRESET",1190,293,360,66,()=>Edit("New"),true);
+  if(items.Count==0){
+   Label("Save your current build to use it again.",960,522,810,84,34,Cream);
+  }else{
+   for(int j=0;j<5&&page*5+j<items.Count;j++){
+    int idx=page*5+j;
+    float y=384+70*j;
+    bool pick=idx==selected;
+    var color=pick?Purple:Ink;
+    var bg=Box(738,y,397,62,color);
+    if(pick)Box(542,y,6,62,Red);
+    Label(items[idx].Name,738,y,363,55,30,pick?Gold:Cream);
+    buttons.Add((new Rect(540,y-31,397,62),bg,color,()=>{selected=idx;status="";}));
+   }
+   var b=items[selected];
+   Label(b.Beast.ToString().ToUpperInvariant(),1174,389,380,68,44,Gold);
+   Label(Words(b.Outfit.ToString().Replace("Cosmetic_","")),1174,452,380,49,30,Cream);
+   Label("Variant "+(b.Variant+1)+"    "+(b.Gender==0?"Male":"Female")+"    Colour "+(b.Colour+1),1174,500,380,46,24,Cream);
+   Label("TATTOOS   "+b.Slots.Count(t=>t!=TattooType.None)+" / "+b.Slots.Length,1174,545,380,44,25,Gold);
+   for(int j=0;j<b.Slots.Length;j++){
+    var tattoo=b.Slots[j]; float x=1036+j*138;
+    Box(x,592,53,53,Purple);
+    if(tattoo!=TattooType.None&&PlayerTattoos.Library.TattooDict.ContainsKey(tattoo))
+     Box(x,592,49,49,Cream,PlayerTattoos.Library.TattooDict[tattoo].Sprite);
+    Label(tattoo==TattooType.None?"Empty":Words(tattoo.ToString()),x,637,134,32,19,Cream);
+   }
+   Button("EQUIP",1174,702,350,72,()=>Begin(b),true);
+   if(page>0)Button("<",600,733,96,53,()=>{page--;selected=page*5;});
+   Label((page+1)+" / "+((items.Count+4)/5),738,733,130,48,24,Cream);
+   if((page+1)*5<items.Count)Button(">",876,733,96,53,()=>{page++;selected=page*5;});
+   Button("RENAME",641,800,205,59,()=>Edit("Rename"));
+   Button("REPLACE",852,800,205,59,()=>Edit("Replace"));
+   Button("DELETE",1063,800,205,59,()=>Edit("Delete"));
+  }
+  Button("CLOSE",1274,800,205,59,Toggle);
+  pointer.SetAsLastSibling();
+ }
+}
+
