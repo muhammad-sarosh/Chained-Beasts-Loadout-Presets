@@ -310,12 +310,17 @@ public sealed partial class Plugin {
   Label(status,960,866,800,44,26,Gold);
   if(edit!=""){
    Label(edit=="New"?"Save current build":edit+" preset?",960,387,760,80,42,Cream);
-   Box(960,490,640,86,Ink);
-   var nameLabel=Label(edit=="New"||edit=="Rename"?draft+"|":items[selected].Name,960,490,600,70,36,Gold);
-   if(edit=="New"||edit=="Rename"){caret=nameLabel;blinkStart=Time.unscaledTime;}
+   if(edit=="New"||edit=="Rename"){
+    Box(960,490,640,86,Ink);
+    caret=Label(draft+"|",960,490,600,70,36,Gold);
+    blinkStart=Time.unscaledTime;
+   }else{
+    Label(items[selected].Name,960,490,730,70,38,Gold);
+   }
    Button("CANCEL",790,650,270,72,()=>Edit(""));
    Button(edit=="Delete"?"DELETE":"SAVE",1130,650,270,72,Confirm);
-   if(keys.Contains(previous))focus=keys.IndexOf(previous);
+   if(edit=="Delete")focus=controller!=null?0:-1;
+   else if(keys.Contains(previous))focus=keys.IndexOf(previous);
    pointer.SetAsLastSibling();return;
   }
   if(count>1)Button("PLAYER "+(slot+1)+"  >",663,293,315,62,()=>{SelectSeat(seat+1,count);status="";});

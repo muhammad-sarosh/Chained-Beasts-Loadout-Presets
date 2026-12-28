@@ -75,7 +75,12 @@ public sealed partial class Plugin {
  log.LogInfo("First unchanged "+first.Matches(Build.Capture(g,0,"Check")));
  log.LogInfo("Round trip "+original.Matches(Build.Capture(g,slot,"Check")));
  Edit("Rename");draft="Spare";Confirm();
- Edit("Delete");Confirm();Edit("Delete");Confirm();
+ Edit("Delete");dirty=true;step=16;break;
+ case 16:
+ log.LogInfo("Delete confirmation has no caret "+(caret==null));
+ ScreenCapture.CaptureScreenshot("delete.png");step=17;break;
+ case 17:
+ Confirm();Edit("Delete");Confirm();
  Close();break;
  default:Application.Quit();break;
  }

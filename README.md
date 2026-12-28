@@ -1,10 +1,10 @@
-# Chained Beasts Presets 1.3.0
+# Chained Beasts Presets 1.3.1
 
 ## Install
 
 Close Chained Beasts. With BepInEx 6 Unity IL2CPP installed, extract the release ZIP into the game folder. The only plugin it adds is BepInEx/plugins/ChainedBeasts.Presets.dll. Keep Couch Online installed alongside it. To uninstall, remove just the Presets DLL.
 
-Tested with Chained Beasts 1.3.0, BepInEx 6.0.0-be.794 and Couch Online 0.2.5. The local tests covered solo and two local players. Remote multiplayer remains unverified.
+Tested with Chained Beasts 1.3.1, BepInEx 6.0.0-be.794 and Couch Online 0.2.5. The local tests covered solo and two local players. Remote multiplayer remains unverified.
 
 ## Use
 
