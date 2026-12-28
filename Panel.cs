@@ -27,7 +27,36 @@ public sealed partial class Plugin {
  static void Close(){
   open=false;dirty=true;edit="";status="";pending=null;
   if(keyboard!=null&&listener!=null)keyboard.remove_onTextInput(listener);
-  keyboard=null;
+  keyboard=null;controller=null;
+ }
+ static Gamepad controller;
+ static bool SelectSeat(int start,int attempts){
+  var locals=NetworkSession.Instance.LocalClients;
+  for(int j=0;j<attempts;j++){
+   int index=(start+j)%count;
+   var id=locals[index];
+   int player=(int)id.PlayerIndex;
+   var s=lobby.uiState;
+   if(player<0||player>=s.connected.Length||!s.connected[player]||s.GetState(player)==GameServerLobby.eState.READY)continue;
+   seat=index;client=id;slot=player;
+   return true;
+  }
+  return false;
+ }
+ static void OpenFrom(InputDevice device,Gamepad pad=null){
+  if(open){Close();return;}
+  var locals=NetworkSession.Instance.LocalClients;
+  int target=-1;
+  for(int i=0;i<count;i++){
+   var assigned=GameInput.GetClientDevice(locals[i]);
+   if(assigned==null)continue;
+   if(assigned.Pointer==device.Pointer){target=i;break;}
+   if(pad==null&&(assigned.Pointer==Keyboard.current?.Pointer||assigned.Pointer==Mouse.current?.Pointer))target=i;
+  }
+  if(target<0&&pad!=null)return;
+  if(!SelectSeat(target<0?0:target,target<0?count:1))return;
+  controller=pad;
+  Toggle();
  }
  static void Toggle(){
   if(open){Close();return;}
@@ -81,11 +110,29 @@ public sealed partial class Plugin {
   }
   var k=Keyboard.current;
   if(k!=null&&pending==null){
-   if(k.f6Key.wasPressedThisFrame)Toggle();
+   if(k.f6Key.wasPressedThisFrame)OpenFrom(k);
    else if(open&&k.escapeKey.wasPressedThisFrame){if(edit=="")Close();else Edit("");dirty=true;}
    else if(edit!=""){
     if(k.backspaceKey.wasPressedThisFrame&&draft.Length>0){draft=draft[..^1];dirty=true;}
     if(k.enterKey.wasPressedThisFrame&&edit!="Delete"){Confirm();dirty=true;}
+   }
+  }
+  if(pending==null){
+   var pads=Gamepad.all;
+   for(int i=0;i<pads.Count;i++){
+    var pad=pads[i];
+    if(!pad.enabled||pad.leftStickButton.isPressed||!pad.rightStickButton.wasPressedThisFrame)continue;
+    if(!open||controller?.Pointer==pad.Pointer)OpenFrom(pad,pad);
+    break;
+   }
+   if(open&&controller!=null&&controller.enabled){
+    var pad=controller;
+    if(pad.buttonEast.wasPressedThisFrame){if(edit=="")Close();else Edit("");dirty=true;}
+    else if(!dirty&&buttons.Count>0){
+     if(pad.dpad.down.wasPressedThisFrame||pad.dpad.right.wasPressedThisFrame)focus=(focus+1)%buttons.Count;
+     if(pad.dpad.up.wasPressedThisFrame||pad.dpad.left.wasPressedThisFrame)focus=(focus<1?buttons.Count:focus)-1;
+     if(pad.buttonSouth.wasPressedThisFrame&&focus>=0){dirty=true;buttons[focus].action();return;}
+    }
    }
   }
   if(dirty){Draw();dirty=false;return;}
@@ -179,8 +226,8 @@ public sealed partial class Plugin {
  }
  static void Draw(){
   for(int i=layer.childCount-1;i>=0;i--)Object.Destroy(layer.GetChild(i).gameObject);
-  buttons.Clear();focus=-1;
-  if(!open){Button("PRESETS   F6",1700,55,300,66,Toggle);return;}
+  buttons.Clear();focus=controller!=null&&open?0:-1;
+  if(!open){Button("PRESETS   F6 / R3",1700,55,330,66,()=>OpenFrom(Mouse.current));return;}
   Box(960,540,6000,6000,new Color(0.04f,.03f,.1f,.68f));
   Box(960,545,1030,770,Color.white,frame);
   Box(960,196,460,104,Color.white,plate);
@@ -197,7 +244,7 @@ public sealed partial class Plugin {
    Button(edit=="Delete"?"DELETE":"SAVE",1130,650,270,72,Confirm,true);
    pointer.SetAsLastSibling();return;
   }
-  if(count>1)Button("PLAYER "+(slot+1)+"  >",663,293,315,62,()=>{seat=(seat+1)%count;status="";});
+  if(count>1)Button("PLAYER "+(slot+1)+"  >",663,293,315,62,()=>{SelectSeat(seat+1,count);status="";});
   else Label("PLAYER "+(slot+1),676,293,300,60,26,Gold);
   Button("+ NEW PRESET",1190,293,360,66,()=>Edit("New"),true);
   if(items.Count==0){
@@ -237,4 +284,5 @@ public sealed partial class Plugin {
   pointer.SetAsLastSibling();
  }
 }
+
 
