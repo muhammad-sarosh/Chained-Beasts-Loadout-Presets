@@ -1,5 +1,6 @@
 """Exercise both installers in disposable fixtures, never the Steam installation."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import shutil
@@ -9,7 +10,7 @@ import tempfile
 import zipfile
 
 root = Path(__file__).resolve().parent
-version = (root / "README.md").read_text(encoding="utf-8-sig").splitlines()[0].split()[-1]
+version = json.loads((root / "mod.json").read_bytes())["version"]
 standalone = root / f"ChainedBeasts-Presets-{version}-Standalone.zip"
 couch = root.parent / "Chained Beasts Mod 2" / "CouchOnline-0.2.5.zip"
 plugin = "BepInEx/plugins/ChainedBeasts.Presets.dll"
@@ -75,6 +76,3 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
                 run(kit,False)
                 assert (game/"winhttp.dll").read_bytes()==b"unknown"
                 print(label,"conflict preserved",flush=True)
-
-
-

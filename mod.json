@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "gameBuild": 27542405,
+  "id": "presets",
+  "name": "Loadout Presets",
+  "version": "1.3.1",
+  "scope": "local",
+  "description": "Save and equip outfits, tattoos and beast loadouts in the lobby.",
+  "requires": {},
+  "updates": {
+    "provider": "github",
+    "repository": "muhammad-sarosh/Chained-Beasts-Loadout-Presets",
+    "asset": "ChainedBeasts-Presets-{version}.zip"
+  }
+}

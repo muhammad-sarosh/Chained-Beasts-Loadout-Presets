@@ -8,3 +8,4 @@ Backups/
 *.png
 Release/
 tmp*/
+!icon.png

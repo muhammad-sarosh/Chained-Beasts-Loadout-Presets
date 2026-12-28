@@ -1,8 +1,16 @@
-# Chained Beasts Presets 1.3.1
+# Chained Beasts Loadout Presets 1.3.1
 
 ## Install or update
 
-For Chained Beasts 1.2.0 (Steam build 27542405). The standalone ZIP includes BepInEx 6.0.0-be.794. Couch Online is optional and is installed separately.
+For Chained Beasts 1.2.0 (Steam build 27542405). Couch Online is optional. Choose one installation method.
+
+### Chained Beasts Mod Manager
+
+Close the game and import **ChainedBeasts-Presets-1.3.1.zip** directly into the manager's Library. Accept the loader prompt if needed and enable **Loadout Presets** in your profile. Use the manager's update check or import a newer release ZIP. Disabling or removing the plugin leaves your saved presets in place.
+
+### Standalone installer
+
+Use **ChainedBeasts-Presets-1.3.1-Standalone.zip** without the manager. This download includes BepInEx 6.0.0-be.794.
 
 1. Launch the game once through Steam, then close it.
 2. Extract the standalone ZIP into its own empty folder outside the game. Keep the entire folder together.
@@ -11,7 +19,7 @@ For Chained Beasts 1.2.0 (Steam build 27542405). The standalone ZIP includes Bep
 
 Repeat with a fresh extraction for updates. The installer skips matching files, preserves BepInEx.cfg and locally generated interop assemblies, and stops on conflicting framework binaries or unrecognized Presets builds. It leaves other plugins and your preset library alone. If a conflict is reported, check the named file before proceeding. Never copy the entire Payload folder over a modified installation.
 
-For an existing compatible BepInEx setup, the smaller plugin-only ZIP can be extracted into the game directory instead. To uninstall, remove only BepInEx/plugins/ChainedBeasts.Presets.dll. Keep the framework for any other mods.
+For an existing compatible BepInEx setup, you can also manually copy only the BepInEx folder from the manager ZIP into the game directory. To uninstall, remove only BepInEx/plugins/ChainedBeasts.Presets.dll. Keep the framework for any other mods.
 
 Tested locally with Couch Online 0.2.5. Remote multiplayer remains unverified.
 
@@ -27,4 +35,4 @@ The local seats share BepInEx/config/chainedbeasts.presets.v1.json. The previous
 
 ## Development
 
-Run Build.ps1 in PowerShell with .NET installed. The script uses the existing Roslyn compiler under the sibling Chained Beasts Mod 2 folder and references from the local Smoke game copy. These dependencies are excluded from Git. Package.ps1 builds both ZIPs using Python 3 and the original sibling CouchOnline-0.2.5.zip as the pinned framework source. Add the SHA-256 of each released Presets DLL to PreviousVersions.txt before shipping the next update. Test.ps1 runs a separate automated two-seat game session in Smoke with Steam save writes suppressed. Only run it with a dedicated test copy and Steam signed in. The release contains no automated lobby driver or Steam patches.
+Run Build.ps1 in PowerShell with .NET installed. The script uses the existing Roslyn compiler under the sibling Chained Beasts Mod 2 folder and references from the local Smoke game copy. These dependencies are excluded from Git. Run `./Package.ps1 -ManagerOnly` with Python 3 to build the manager ZIP, or `./Package.ps1` to also build the standalone installer from the pinned sibling CouchOnline-0.2.5.zip. Use `-UseExistingPlugin` to repackage an already built release DLL unchanged. Keep the version in mod.json and Plugin.cs in sync. Publish the manager ZIP with the versioned filename declared by updates.asset. Run `python -B CheckManager.py` with the sibling manager source available to verify deployment in a disposable library. Add the SHA-256 of each released Presets DLL to PreviousVersions.txt before shipping the next update. Test.ps1 runs a separate automated two-seat game session in Smoke with Steam save writes suppressed. Only run it with a dedicated test copy and Steam signed in. The release contains no automated lobby driver or Steam patches.
