@@ -14,3 +14,5 @@ try {
   if((Get-FileHash -InputStream $stream).Hash -ne (Get-FileHash ChainedBeasts.Presets.dll).Hash){throw 'Release mismatch'}
  }finally{$stream.Dispose()}
 }finally{$zip.Dispose()}
+python -B Package.py
+if ($LASTEXITCODE) { throw 'Standalone packaging failed' }
