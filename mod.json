@@ -9,7 +9,7 @@
   "requires": {},
   "updates": {
     "provider": "github",
-    "repository": "muhammad-sarosh/Chained-Beasts-Loadout-Presets",
+    "repository": "muhammad-sarosh/Chained-Beasts-Presets",
     "asset": "ChainedBeasts-Presets-{version}.zip"
   }
 }
