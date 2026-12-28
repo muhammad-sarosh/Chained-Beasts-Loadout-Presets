@@ -23,7 +23,7 @@ public sealed partial class Plugin {
  static bool dirty,open;
  static string status="",edit="",draft="";
  static List<Build> items;
- static Sprite plate,frame,bar;
+ static Sprite plate,frame,bar,focusedBar;
  static Keyboard keyboard;
  static Il2CppSystem.Action<char> listener;
  static bool AllowInput()=>!open||root==null;
@@ -104,6 +104,15 @@ public sealed partial class Plugin {
   selected=edit=="New"?0:Math.Max(0,Math.Min(selected,items.Count-1));
   page=selected/5;edit="";status="Saved";
  }
+ static void ControllerAccept(){
+  dirty=true;
+  if(Current.StartsWith("row",StringComparison.Ordinal)){
+   selected=int.Parse(Current.Substring(3));
+   Begin(items[selected]);
+   return;
+  }
+  buttons[focus].action();
+ }
  static void Frame(GameServerLobby g){
   if(root==null||lobby!=g){Close();lobby=g;seat=0;Setup(g);}
   var locals=NetworkSession.Instance.LocalClients;
@@ -150,8 +159,8 @@ public sealed partial class Plugin {
     if(pad.buttonEast.wasPressedThisFrame){Sound("back");if(edit=="")Close();else Edit("");dirty=true;}
     else if(!dirty&&buttons.Count>0){
      Navigate(pad);
+     if(pad.buttonSouth.wasPressedThisFrame&&focus>=0){ControllerAccept();return;}
      if(dirty)return;
-     if(pad.buttonSouth.wasPressedThisFrame&&focus>=0){dirty=true;buttons[focus].action();return;}
     }
    }
   }
@@ -182,8 +191,13 @@ public sealed partial class Plugin {
    index++;
    bool hover=focus<0?b.bounds.Contains(point):buttons[focus].image==b.image;
    if(hover&&focus<0)hovered=index;
-   b.image.color=hover?new Color32(169,66,93,255):b.normal;
-   if(b.image.sprite!=null)b.image.transform.localScale=hover?new Vector3(1.09f,1.09f,1):Vector3.one;
+   if(b.image.sprite!=null&&focusedBar!=null){
+    var sprite=hover?focusedBar:bar;
+    if(b.image.sprite!=sprite){
+     b.image.sprite=sprite;
+     FitBar(b.image,b.bounds,hover);
+    }
+   }else b.image.color=hover?new Color32(169,66,93,255):b.normal;
    if(b.bounds.Contains(point)&&m!=null&&m.leftButton.wasPressedThisFrame){dirty=true;b.action();break;}
   }
   if(hovered>=0&&hovered!=lastHover&&!dirty&&m!=null&&m.delta.ReadValue().sqrMagnitude>0)Sound("hover");
@@ -224,11 +238,19 @@ public sealed partial class Plugin {
   t.overflowMode=TextOverflowModes.Ellipsis;
   t.color=color;t.text=text;return t;
  }
- static void Button(string title,float x,float y,float w,float h,Action press,bool primary=false){
-  var col=primary?Purple:Ink;
+ // Fight uses the same top edge in both states. Only the hanging chains extend below it.
+ static void FitBar(Image image,Rect bounds,bool active){
+  float height=Math.Min(bounds.height,Math.Max(44,bounds.width*82/484));
+  float extra=active?height*32/82:0;
+  var rt=image.rectTransform;
+  rt.sizeDelta=new Vector2(bounds.width,height+extra);
+  rt.anchoredPosition=new Vector2(bounds.center.x-960,540-bounds.center.y-extra/2);
+ }
+ static void Button(string title,float x,float y,float w,float h,Action press){
+  var col=Ink;
   if(bar!=null)col=Color.white;
   var bg=Box(x,y,w,h,col,bar);
-  if(primary)Box(x,y+h*.545f+12,w*.83f,3,Red);
+  FitBar(bg,new Rect(x-w/2,y-h/2,w,h),false);
   keys.Add(title.StartsWith("PLAYER ")?"seat":title);
   Label(title,x,y,w-18,h,28,Cream);
   buttons.Add((new Rect(x-w/2,y-h/2,w,h),bg,col,()=>{
@@ -244,6 +266,7 @@ public sealed partial class Plugin {
     case "CB_Lobby_NamePlate":plate=a.sprite;break;
     case "CB_Lobby_Player_Beast_DescBox":frame=a.sprite;break;
     case "CB_Lobby_ReadySelect_Button_Static":bar=a.sprite;break;
+    case "CB_Lobby_ReadySelect_Button_Select":focusedBar=a.sprite;break;
    }
   }
   root=Node("Beast presets",null).gameObject;
@@ -267,25 +290,27 @@ public sealed partial class Plugin {
   if(!open){Button("PRESETS   F6 / R3",1700,55,330,66,()=>OpenFrom(Mouse.current));return;}
   Box(960,540,6000,6000,new Color(0.04f,.03f,.1f,.68f));
   Box(960,545,1030,770,Color.white,frame);
+  // The original Fight artwork shares the frame's near-black fill.
+  Box(960,550,948,678,new Color32(44,35,58,255));
   Box(960,196,460,104,Color.white,plate);
   Label("BUILD PRESETS",960,195,385,70,42,Cream);
   pointer=Box(-100,-100,15,15,Gold).rectTransform;
   pointer.localEulerAngles=new Vector3(0,0,45);
   pointer.GetComponent<Image>().raycastTarget=false;
-  Label(status,960,844,800,44,26,Gold);
+  Label(status,960,866,800,44,26,Gold);
   if(edit!=""){
    Label(edit=="New"?"Save current build":edit+" preset?",960,387,760,80,42,Cream);
    Box(960,490,640,86,Ink);
    var nameLabel=Label(edit=="New"||edit=="Rename"?draft+"|":items[selected].Name,960,490,600,70,36,Gold);
    if(edit=="New"||edit=="Rename"){caret=nameLabel;blinkStart=Time.unscaledTime;}
    Button("CANCEL",790,650,270,72,()=>Edit(""));
-   Button(edit=="Delete"?"DELETE":"SAVE",1130,650,270,72,Confirm,true);
+   Button(edit=="Delete"?"DELETE":"SAVE",1130,650,270,72,Confirm);
    if(keys.Contains(previous))focus=keys.IndexOf(previous);
    pointer.SetAsLastSibling();return;
   }
   if(count>1)Button("PLAYER "+(slot+1)+"  >",663,293,315,62,()=>{SelectSeat(seat+1,count);status="";});
   else Label("PLAYER "+(slot+1),676,293,300,60,26,Gold);
-  Button("+ NEW PRESET",1190,293,360,66,()=>Edit("New"),true);
+  Button("+ NEW PRESET",1190,293,360,66,()=>Edit("New"));
   if(items.Count==0){
    Label("Save your current build to use it again.",960,522,810,84,34,Cream);
   }else{
@@ -312,7 +337,7 @@ public sealed partial class Plugin {
      Box(1025,y,37,37,Cream,PlayerTattoos.Library.TattooDict[tattoo].Sprite);
     Label(tattoo==TattooType.None?"Empty":Local(StringManager.GetTattooName(tattoo),Words(tattoo.ToString())),1213,y,303,41,22,Cream).alignment=TextAlignmentOptions.Left;
    }
-   Button("EQUIP",1174,704,350,72,()=>Begin(b),true);
+   Button("EQUIP",1174,704,350,72,()=>Begin(b));
    if(page>0)Button("<",600,733,96,53,()=>{page--;selected=page*5;});
    Label((page+1)+" / "+((items.Count+4)/5),738,733,130,48,24,Cream);
    if((page+1)*5<items.Count)Button(">",876,733,96,53,()=>{page++;selected=page*5;});

@@ -28,6 +28,10 @@ public sealed partial class Plugin {
  case 8:step=2;original=Build.Capture(g,slot,"Original");
  ScreenCapture.CaptureScreenshot("closed.png");break;
  case 2:
+ var fight=g.ui.pages[0].navCharacterConfirm;
+ foreach(var a in fight.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+ log.LogInfo($"Fight {a.name} {a.sprite?.name} colour={a.color} parent={a.transform.parent.name} material={a.material?.name} rect={a.rectTransform.rect} pos={a.rectTransform.anchoredPosition}");
+ log.LogInfo($"Groups {fight.unselectedVisual?.name} {fight.focusVisual?.name} {fight.hoverVisual?.name}");
  log.LogInfo("Labels "+StringManager.GetBeastSkillName(BeastType.Wolf,0)+" / "+StringManager.GetCosmeticName(BeastType.Wolf,0)+" / "+StringManager.GetTattooName(TattooType.HasteOnKill)+" / "+StringManager.GetCosmeticName(original.Outfit));
  foreach(var col in g.ui.pages[0].colourOptions)log.LogInfo("Colour "+col.selectionIndex+" "+col.colourImage.sprite.name);
  log.LogInfo("Term "+g.ui.pages[0].characterName.Term);
@@ -39,7 +43,8 @@ public sealed partial class Plugin {
   focus=keys.IndexOf(key);Move(key.StartsWith("row")?1:-2);
   log.LogInfo(key+" -> "+Current);
  }
- ScreenCapture.CaptureScreenshot("panel.png");break;
+ step=11;break;
+ case 11:ScreenCapture.CaptureScreenshot("panel.png");step=4;break;
  case 4:Sound("back");Edit("New");dirty=true;step=9;break;
  case 9:ScreenCapture.CaptureScreenshot("save.png");step=10;break;
  case 10:Edit("");dirty=true;step=5;
@@ -48,7 +53,13 @@ public sealed partial class Plugin {
  b.Slots[0]=TattooType.None;
  (b.Slots[1],b.Slots[2])=(b.Slots[2],b.Slots[1]);
  Begin(b);dirty=true;break;
- case 5:Begin(Library.Read()[0]);dirty=true;break;
+ case 5:
+ focus=keys.IndexOf("row1");
+ buttons[focus].action();
+ log.LogInfo("Preview only "+(pending==null&&selected==1));
+ focus=keys.IndexOf("row0");
+ ControllerAccept();
+ log.LogInfo("A selected "+selected+" applying "+(pending!=null));break;
  case 6:
  log.LogInfo("First unchanged "+first.Matches(Build.Capture(g,0,"Check")));
  log.LogInfo("Round trip "+original.Matches(Build.Capture(g,slot,"Check")));
