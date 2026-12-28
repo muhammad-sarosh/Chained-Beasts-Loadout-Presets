@@ -1,5 +1,7 @@
 # Chained Beasts Loadout Presets
 
+![Build Presets in the Chained Beasts lobby showing five saved builds and the selected Armoured Rhino loadout](docs/loadout-presets.png)
+
 ## Install or update
 
 Open the [latest Loadout Presets release](https://github.com/muhammad-sarosh/Chained-Beasts-Presets/releases/latest) to check game compatibility and download one of the two ZIPs under **Assets**.
