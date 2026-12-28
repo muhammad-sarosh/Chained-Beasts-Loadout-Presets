@@ -2,7 +2,7 @@
 
 ## Install or update
 
-For Chained Beasts 1.2.0 (Steam build 27542405). Couch Online is optional. Choose one installation method.
+For Chained Beasts 1.2.0 (Steam build 27542405). Choose one installation method.
 
 ### Chained Beasts Mod Manager
 
@@ -20,8 +20,6 @@ Use **ChainedBeasts-Presets-1.3.1-Standalone.zip** without the manager. This dow
 Repeat with a fresh extraction for updates. The installer skips matching files, preserves BepInEx.cfg and locally generated interop assemblies, and stops on conflicting framework binaries or unrecognized Presets builds. It leaves other plugins and your preset library alone. If a conflict is reported, check the named file before proceeding. Never copy the entire Payload folder over a modified installation.
 
 For an existing compatible BepInEx setup, you can also manually copy only the BepInEx folder from the manager ZIP into the game directory. To uninstall, remove only BepInEx/plugins/ChainedBeasts.Presets.dll. Keep the framework for any other mods.
-
-Tested locally with Couch Online 0.2.5. Remote multiplayer remains unverified.
 
 ## Use
 
