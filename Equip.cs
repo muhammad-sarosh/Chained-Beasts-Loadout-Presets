@@ -12,7 +12,7 @@ public sealed partial class Plugin {
  static void Begin(Build b){
   var g=lobby;var c=client;int i=slot;
   var old=Build.Capture(g,i,"Current");
-  if(old.Matches(b)){status="Already equipped";return;}
+  if(old.Matches(b)){Sound("done");status="Already equipped";return;}
   if(b.Slots.Length!=old.Slots.Length||!Enum.IsDefined(b.Beast)||!Enum.IsDefined(b.Outfit)
    ||b.Variant<0||b.Variant>15||b.Colour<0||b.Colour>=g.ui.pages[0].colourOptions.Length||b.Gender<0||b.Gender>1)
    {status="Incompatible build";return;}
@@ -28,7 +28,7 @@ public sealed partial class Plugin {
   Advance();
  }
  static void Advance(){
-  if(!pending.MoveNext()){pending=null;dirty=true;return;}
+  if(!pending.MoveNext()){pending=null;Sound(status=="Equipped"?"done":"error");dirty=true;return;}
   deadline=Time.realtimeSinceStartup+3;
  }
  static IEnumerable<Func<bool>> Equip(GameServerLobby g,ClientIdentifier c,int i,Build old,Build b){

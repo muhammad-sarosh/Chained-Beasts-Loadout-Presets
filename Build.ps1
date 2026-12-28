@@ -9,7 +9,7 @@ $refs = foreach ($file in Get-ChildItem Smoke\dotnet\*.dll) {
  try { [void][Reflection.AssemblyName]::GetAssemblyName($file.FullName);$file.FullName } catch {}
 }
 $refs += 'BepInEx.Core','BepInEx.Unity.IL2CPP','Il2CppInterop.Runtime','0Harmony' | ForEach-Object {"Smoke\BepInEx\core\$_.dll"}
-$refs += 'Assembly-CSharp','Unity.Netcode.Runtime','UnityEngine.CoreModule','Unity.InputSystem','UnityEngine.UI','UnityEngine.UIModule','Unity.TextMeshPro','UnityEngine.ScreenCaptureModule','UnityEngine.TextRenderingModule','Il2Cppmscorlib','Il2CppSystem.Core','Unity.Collections','UnityEngine.AudioModule','Cinemachine','UnityEngine.InputLegacyModule' | ForEach-Object {"Smoke\BepInEx\interop\$_.dll"}
+$refs += 'Sonity.Public.Runtime','Sonity.Runtime','Assembly-CSharp','Unity.Netcode.Runtime','UnityEngine.CoreModule','Unity.InputSystem','UnityEngine.UI','UnityEngine.UIModule','Unity.TextMeshPro','UnityEngine.ScreenCaptureModule','UnityEngine.TextRenderingModule','Il2Cppmscorlib','Il2CppSystem.Core','Unity.Collections','UnityEngine.AudioModule','Cinemachine','UnityEngine.InputLegacyModule' | ForEach-Object {"Smoke\BepInEx\interop\$_.dll"}
 $out='ChainedBeasts.Presets.dll'
 if($Test){$out="Smoke\BepInEx\plugins\$out"}
 $opts=@('-nostdlib+','-target:library','-langversion:latest',"-out:$out",'*.cs')

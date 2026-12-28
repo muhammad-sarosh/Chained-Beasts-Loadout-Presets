@@ -28,10 +28,21 @@ public sealed partial class Plugin {
  case 8:step=2;original=Build.Capture(g,slot,"Original");
  ScreenCapture.CaptureScreenshot("closed.png");break;
  case 2:
+ log.LogInfo("Labels "+StringManager.GetBeastSkillName(BeastType.Wolf,0)+" / "+StringManager.GetCosmeticName(BeastType.Wolf,0)+" / "+StringManager.GetTattooName(TattooType.HasteOnKill)+" / "+StringManager.GetCosmeticName(original.Outfit));
+ foreach(var col in g.ui.pages[0].colourOptions)log.LogInfo("Colour "+col.selectionIndex+" "+col.colourImage.sprite.name);
+ log.LogInfo("Term "+g.ui.pages[0].characterName.Term);
+ log.LogInfo("Wolf "+Local(StringManager.GetBeastSkillName(BeastType.Wolf,0),"missing")+" "+Local(StringManager.GetBeastSkillName(BeastType.Wolf,1),"missing"));
  Toggle();Edit("New");draft="Arena champion";Confirm();
  Edit("New");draft="Gladiator";Confirm();dirty=true;break;
- case 3:ScreenCapture.CaptureScreenshot("panel.png");break;
- case 4:
+ case 3:
+ foreach(var key in new[]{"RENAME","DELETE","CLOSE","REPLACE","row0","row1"}){
+  focus=keys.IndexOf(key);Move(key.StartsWith("row")?1:-2);
+  log.LogInfo(key+" -> "+Current);
+ }
+ ScreenCapture.CaptureScreenshot("panel.png");break;
+ case 4:Sound("back");Edit("New");dirty=true;step=9;break;
+ case 9:ScreenCapture.CaptureScreenshot("save.png");step=10;break;
+ case 10:Edit("");dirty=true;step=5;
  var b=Build.Capture(g,slot,"Test");
  b.Beast=BeastType.Eagle;b.Variant=0;b.Gender=1-b.Gender;b.Colour=(first.Colour+1)%4;b.Outfit=CosmeticType.Default;
  b.Slots[0]=TattooType.None;

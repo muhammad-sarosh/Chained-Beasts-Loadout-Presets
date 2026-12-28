@@ -11,6 +11,9 @@ namespace BeastPresets;
 
 public sealed partial class Plugin {
  static GameObject root;
+ static TMP_Text caret;
+ static float blinkStart;
+ static int lastHover=-1;
  static GameServerLobby lobby;
  static ClientIdentifier client;
  static int slot,seat,count,page,selected;
@@ -45,7 +48,7 @@ public sealed partial class Plugin {
   return false;
  }
  static void OpenFrom(InputDevice device,Gamepad pad=null){
-  if(open){Close();return;}
+  if(open){Sound("back");Close();return;}
   var locals=NetworkSession.Instance.LocalClients;
   int target=-1;
   for(int i=0;i<count;i++){
@@ -69,7 +72,7 @@ public sealed partial class Plugin {
   if(!SelectSeat(target<0?0:target,target<0?count:1))return;
   if(pad!=null)log.LogInfo($"R3: {pad.name} opened presets for P{slot+1}");
   controller=pad;
-  Toggle();
+  Sound("click");Toggle();
  }
  static void Toggle(){
   if(open){Close();return;}
@@ -124,10 +127,10 @@ public sealed partial class Plugin {
   var k=Keyboard.current;
   if(k!=null&&pending==null){
    if(k.f6Key.wasPressedThisFrame)OpenFrom(k);
-   else if(open&&k.escapeKey.wasPressedThisFrame){if(edit=="")Close();else Edit("");dirty=true;}
+   else if(open&&k.escapeKey.wasPressedThisFrame){Sound("back");if(edit=="")Close();else Edit("");dirty=true;}
    else if(edit!=""){
     if(k.backspaceKey.wasPressedThisFrame&&draft.Length>0){draft=draft[..^1];dirty=true;}
-    if(k.enterKey.wasPressedThisFrame&&edit!="Delete"){Confirm();dirty=true;}
+    if(k.enterKey.wasPressedThisFrame&&edit!="Delete"){Sound("click");Confirm();dirty=true;}
    }
   }
   if(pending==null){
@@ -144,19 +147,24 @@ public sealed partial class Plugin {
    }
    if(open&&controller!=null&&controller.enabled){
     var pad=controller;
-    if(pad.buttonEast.wasPressedThisFrame){if(edit=="")Close();else Edit("");dirty=true;}
+    if(pad.buttonEast.wasPressedThisFrame){Sound("back");if(edit=="")Close();else Edit("");dirty=true;}
     else if(!dirty&&buttons.Count>0){
-     if(pad.dpad.down.wasPressedThisFrame||pad.dpad.right.wasPressedThisFrame)focus=(focus+1)%buttons.Count;
-     if(pad.dpad.up.wasPressedThisFrame||pad.dpad.left.wasPressedThisFrame)focus=(focus<1?buttons.Count:focus)-1;
+     Navigate(pad);
+     if(dirty)return;
      if(pad.buttonSouth.wasPressedThisFrame&&focus>=0){dirty=true;buttons[focus].action();return;}
     }
    }
   }
+  if(caret!=null)caret.maxVisibleCharacters=(Time.unscaledTime-blinkStart)%1f<.54f?int.MaxValue:draft.Length;
   if(dirty){Draw();dirty=false;return;}
   if(pending!=null)return;
   if(open&&edit==""&&k!=null){
-   if(k.tabKey.wasPressedThisFrame||k.downArrowKey.wasPressedThisFrame)focus=(focus+1)%buttons.Count;
-   if(k.upArrowKey.wasPressedThisFrame)focus=(focus<1?buttons.Count:focus)-1;
+   if(k.tabKey.wasPressedThisFrame){focus=(focus+1)%buttons.Count;Sound("move");}
+   else if(k.upArrowKey.wasPressedThisFrame)Move(-2);
+   else if(k.downArrowKey.wasPressedThisFrame)Move(2);
+   else if(k.leftArrowKey.wasPressedThisFrame)Move(-1);
+   else if(k.rightArrowKey.wasPressedThisFrame)Move(1);
+   if(dirty)return;
    if(k.enterKey.wasPressedThisFrame&&focus>=0){dirty=true;buttons[focus].action();return;}
   }
   var m=Mouse.current;
@@ -169,12 +177,17 @@ public sealed partial class Plugin {
    pointer.anchoredPosition=new Vector2(point.x-960,540-point.y);
   }
 
+  int hovered=-1,index=-1;
   foreach(var b in buttons){
+   index++;
    bool hover=focus<0?b.bounds.Contains(point):buttons[focus].image==b.image;
+   if(hover&&focus<0)hovered=index;
    b.image.color=hover?new Color32(169,66,93,255):b.normal;
    if(b.image.sprite!=null)b.image.transform.localScale=hover?new Vector3(1.09f,1.09f,1):Vector3.one;
    if(b.bounds.Contains(point)&&m!=null&&m.leftButton.wasPressedThisFrame){dirty=true;b.action();break;}
   }
+  if(hovered>=0&&hovered!=lastHover&&!dirty&&m!=null&&m.delta.ReadValue().sqrMagnitude>0)Sound("hover");
+  lastHover=hovered;
  }
  static TMP_Text sample;
  static RectTransform layer;
@@ -199,7 +212,7 @@ public sealed partial class Plugin {
   img.sprite=sprite;
   return img;
  }
- static void Label(string text,float x,float y,float w,float h,float size,Color color){
+ static TMP_Text Label(string text,float x,float y,float w,float h,float size,Color color){
   var t=Place("Label",x,y,w,h).gameObject.AddComponent<TextMeshProUGUI>();
   t.font=sample.font;
   t.raycastTarget=false;
@@ -209,15 +222,20 @@ public sealed partial class Plugin {
   t.enableAutoSizing=true;
   t.fontSizeMax=size;t.fontSizeMin=14;
   t.overflowMode=TextOverflowModes.Ellipsis;
-  t.color=color;t.text=text;
+  t.color=color;t.text=text;return t;
  }
  static void Button(string title,float x,float y,float w,float h,Action press,bool primary=false){
   var col=primary?Purple:Ink;
   if(bar!=null)col=Color.white;
   var bg=Box(x,y,w,h,col,bar);
-  if(primary)Box(x,y+h/2-2,w-8,4,Red);
+  if(primary)Box(x,y+h*.545f+12,w*.83f,3,Red);
+  keys.Add(title.StartsWith("PLAYER ")?"seat":title);
   Label(title,x,y,w-18,h,28,Cream);
-  buttons.Add((new Rect(x-w/2,y-h/2,w,h),bg,col,press));
+  buttons.Add((new Rect(x-w/2,y-h/2,w,h),bg,col,()=>{
+   if(title=="CANCEL"||title=="CLOSE")Sound("back");
+   else if(title!="EQUIP"&&open)Sound("click");
+   press();
+  }));
  }
  static void Setup(GameServerLobby g){
   sample=g.ui.pages[0].displayName;
@@ -243,7 +261,9 @@ public sealed partial class Plugin {
  }
  static void Draw(){
   for(int i=layer.childCount-1;i>=0;i--)Object.Destroy(layer.GetChild(i).gameObject);
-  buttons.Clear();focus=controller!=null&&open?0:-1;
+  var previous=Current;
+  buttons.Clear();keys.Clear();caret=null;
+  focus=controller!=null&&open?0:-1;
   if(!open){Button("PRESETS   F6 / R3",1700,55,330,66,()=>OpenFrom(Mouse.current));return;}
   Box(960,540,6000,6000,new Color(0.04f,.03f,.1f,.68f));
   Box(960,545,1030,770,Color.white,frame);
@@ -256,9 +276,11 @@ public sealed partial class Plugin {
   if(edit!=""){
    Label(edit=="New"?"Save current build":edit+" preset?",960,387,760,80,42,Cream);
    Box(960,490,640,86,Ink);
-   Label(edit=="New"||edit=="Rename"?draft+"|":items[selected].Name,960,490,600,70,36,Gold);
+   var nameLabel=Label(edit=="New"||edit=="Rename"?draft+"|":items[selected].Name,960,490,600,70,36,Gold);
+   if(edit=="New"||edit=="Rename"){caret=nameLabel;blinkStart=Time.unscaledTime;}
    Button("CANCEL",790,650,270,72,()=>Edit(""));
    Button(edit=="Delete"?"DELETE":"SAVE",1130,650,270,72,Confirm,true);
+   if(keys.Contains(previous))focus=keys.IndexOf(previous);
    pointer.SetAsLastSibling();return;
   }
   if(count>1)Button("PLAYER "+(slot+1)+"  >",663,293,315,62,()=>{SelectSeat(seat+1,count);status="";});
@@ -275,21 +297,22 @@ public sealed partial class Plugin {
     var bg=Box(738,y,397,62,color);
     if(pick)Box(542,y,6,62,Red);
     Label(items[idx].Name,738,y,363,55,30,pick?Gold:Cream);
-    buttons.Add((new Rect(540,y-31,397,62),bg,color,()=>{selected=idx;status="";}));
+    keys.Add("row"+idx);
+    buttons.Add((new Rect(540,y-31,397,62),bg,color,()=>{Sound("click");selected=idx;status="";}));
    }
    var b=items[selected];
-   Label(b.Beast.ToString().ToUpperInvariant(),1174,389,380,68,44,Gold);
-   Label(Words(b.Outfit.ToString().Replace("Cosmetic_","")),1174,452,380,49,30,Cream);
-   Label("Variant "+(b.Variant+1)+"    "+(b.Gender==0?"Male":"Female")+"    Colour "+(b.Colour+1),1174,500,380,46,24,Cream);
-   Label("TATTOOS   "+b.Slots.Count(t=>t!=TattooType.None)+" / "+b.Slots.Length,1174,545,380,44,25,Gold);
+   Label(Local(StringManager.GetBeastSkillName(b.Beast,b.Variant),Words(b.Beast.ToString())).ToUpperInvariant(),1174,378,420,60,40,Gold);
+   Label(Local(StringManager.GetCosmeticName(b.Outfit),Words(b.Outfit.ToString().Replace("Cosmetic_",""))),1174,427,410,44,29,Cream);
+   Label((b.Gender==0?"Male":"Female")+"    /    "+Colour(b.Colour),1174,465,380,38,23,Cream);
+   Label("TATTOOS   "+b.Slots.Count(t=>t!=TattooType.None)+" / "+b.Slots.Length,1174,506,380,40,24,Gold);
    for(int j=0;j<b.Slots.Length;j++){
-    var tattoo=b.Slots[j]; float x=1036+j*138;
-    Box(x,592,53,53,Purple);
+    var tattoo=b.Slots[j];float y=549+j*45;
+    Box(1025,y,39,39,Purple);
     if(tattoo!=TattooType.None&&PlayerTattoos.Library.TattooDict.ContainsKey(tattoo))
-     Box(x,592,49,49,Cream,PlayerTattoos.Library.TattooDict[tattoo].Sprite);
-    Label(tattoo==TattooType.None?"Empty":Words(tattoo.ToString()),x,637,134,32,19,Cream);
+     Box(1025,y,37,37,Cream,PlayerTattoos.Library.TattooDict[tattoo].Sprite);
+    Label(tattoo==TattooType.None?"Empty":Local(StringManager.GetTattooName(tattoo),Words(tattoo.ToString())),1213,y,303,41,22,Cream).alignment=TextAlignmentOptions.Left;
    }
-   Button("EQUIP",1174,702,350,72,()=>Begin(b),true);
+   Button("EQUIP",1174,704,350,72,()=>Begin(b),true);
    if(page>0)Button("<",600,733,96,53,()=>{page--;selected=page*5;});
    Label((page+1)+" / "+((items.Count+4)/5),738,733,130,48,24,Cream);
    if((page+1)*5<items.Count)Button(">",876,733,96,53,()=>{page++;selected=page*5;});
@@ -298,9 +321,7 @@ public sealed partial class Plugin {
    Button("DELETE",1063,800,205,59,()=>Edit("Delete"));
   }
   Button("CLOSE",1274,800,205,59,Toggle);
+  if(keys.Contains(previous))focus=keys.IndexOf(previous);
   pointer.SetAsLastSibling();
  }
 }
-
-
-
