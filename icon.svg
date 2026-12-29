@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>Loadout Presets</title>
+  <g stroke="#191329" stroke-width="14" stroke-linejoin="round">
+    <path fill="#8453ce" d="M35 307 256 188 477 307Q499 320 477 335L269 462Q256 470 243 462L35 335Q13 320 35 307Z"/>
+    <path fill="#c499ff" d="M35 245 256 126 477 245Q499 258 477 273L269 400Q256 408 243 400L35 273Q13 258 35 245Z"/>
+    <path fill="#b989ff" d="M35 183 243 55Q256 47 269 55L477 183Q499 196 477 211L269 338Q256 346 243 338L35 211Q13 196 35 183Z"/>
+  </g>
+  <path fill="#533197" d="M59 197 256 76 453 197 256 318Z"/>
+  <g fill="#fff1ce">
+    <ellipse cx="221" cy="155" rx="23" ry="32" transform="rotate(-14 221 155)"/>
+    <ellipse cx="291" cy="155" rx="23" ry="32" transform="rotate(14 291 155)"/>
+    <ellipse cx="165" cy="192" rx="21" ry="28" transform="rotate(-32 165 192)"/>
+    <ellipse cx="347" cy="192" rx="21" ry="28" transform="rotate(32 347 192)"/>
+    <path d="M256 191C231 191 222 210 201 230C176 254 196 278 222 271C251 263 261 263 290 271C316 278 336 254 311 230C290 210 281 191 256 191Z"/>
+  </g>
+</svg>
