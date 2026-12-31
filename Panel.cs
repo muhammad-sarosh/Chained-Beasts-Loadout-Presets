@@ -341,7 +341,8 @@ public sealed partial class Plugin {
     buttons.Add((new Rect(540,y-31,397,62),bg,color,()=>{Sound("click");selected=idx;status="";}));
    }
    var b=items[selected];
-   Label(Local(StringManager.GetBeastSkillName(b.Beast,b.Variant),Words(b.Beast.ToString())).ToUpperInvariant(),1174,378,420,60,40,Gold);
+   var beastName=Local(StringManager.GetBeastSkillName(b.Beast,b.Variant),Words(b.Beast.ToString()));
+   Label(((b.WantsBetterEagle?"Better ":"")+beastName).ToUpperInvariant(),1174,378,420,60,40,Gold);
    Label(Local(StringManager.GetCosmeticName(b.Outfit),Words(b.Outfit.ToString().Replace("Cosmetic_",""))),1174,427,410,44,29,Cream);
    Label((b.Gender==0?"Male":"Female")+"    /    "+Colour(b.Colour),1174,465,380,38,23,Cream);
    Label("TATTOOS",1174,506,380,40,24,Gold);

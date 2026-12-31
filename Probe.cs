@@ -8,9 +8,12 @@ public sealed partial class Plugin {
  static void StartTest(GameManager __instance){
  if(step==-1&&__instance.State==GameManager.eState.MENU){step=0;next=Time.realtimeSinceStartup+2;}
  if(step==0&&Time.realtimeSinceStartup>next){step=1;next+=5;__instance.HostLocalServer();}
- if(Time.realtimeSinceStartup>70)Application.Quit();
+ if(Time.realtimeSinceStartup>105)Application.Quit();
  }
- static Build original,first;
+ static Build original,first,eagle;
+ static void Require(bool ok,string test){
+  if(!ok){step=99;throw new System.Exception("Eagle test failed: "+test+" ("+status+")");}
+ }
  static void Probe(GameServerLobby g){
  if(step<1||Time.realtimeSinceStartup<next||pending!=null)return;
  if(step==1&&count<2){
@@ -65,6 +68,35 @@ public sealed partial class Plugin {
  (b.Slots[1],b.Slots[2])=(b.Slots[2],b.Slots[1]);
  Begin(b);dirty=true;break;
  case 5:
+ eagle=Build.Capture(g,slot,"Better Eagle");
+ Require(eagle.Beast==BeastType.Eagle&&eagle.IsBetterEagle==EagleRoster.Merged,"regular Eagle");
+ eagle.IsBetterEagle=true;
+ Begin(eagle);
+ step=20;break;
+ case 20:
+ var captured=Build.Capture(g,slot,"Saved Eagle");
+ Require(captured.IsBetterEagle==EagleRoster.Available&&captured.Matches(eagle),"Better choice");
+ var oldJson=System.Text.Json.JsonSerializer.Serialize(captured);
+ var legacy=System.Text.Json.JsonSerializer.Deserialize<Build>(
+  System.Text.RegularExpressions.Regex.Replace(oldJson,"\\\"IsBetterEagle\\\":(true|false),",""));
+ Require(!legacy.IsBetterEagle,"legacy default");
+ items.Add(EagleRoster.Available?captured:eagle);
+ Library.Write(items);
+ eagle=Library.Read()[items.Count-1];
+ Require(eagle.IsBetterEagle,"saved flag");
+ items.RemoveAt(items.Count-1);
+ Library.Write(items);
+ Begin(legacy);break;
+ case 21:
+ var normal=Build.Capture(g,slot,"Regular");
+ Require(normal.Beast==BeastType.Eagle&&normal.IsBetterEagle==EagleRoster.Merged,"restore regular");
+ Begin(eagle);break;
+ case 22:
+ var restored=Build.Capture(g,slot,"Restored");
+ Require(restored.Matches(eagle)&&restored.IsBetterEagle==EagleRoster.Available&&eagle.IsBetterEagle,"restore saved");
+ Require(first.Matches(Build.Capture(g,0,"Check")),"first seat");
+ log.LogInfo($"Eagle checks passed available={EagleRoster.Available} merged={EagleRoster.Merged}");
+ step=6;
  focus=keys.IndexOf("row1");
  buttons[focus].action();
  log.LogInfo("Preview only "+(pending==null&&selected==1));

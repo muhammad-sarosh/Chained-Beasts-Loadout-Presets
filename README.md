@@ -35,6 +35,12 @@ Join the character lobby and click **Presets** or press **F6** before readying u
 
 Local players share the JSON file whose name starts with `chainedbeasts.presets.` in `BepInEx/config`. The previous revision is kept as a .bak file. Presets do not include difficulty, player identity, checkpoint state or progression. The panel is disabled during checkpoint restoration and launch.
 
+## Better Eagle
+
+Better Eagle is optional. In separate mode, a preset remembers which Eagle you chose for that player, even if the variant, outfit and tattoos are identical. Older presets use regular Eagle. To update one, choose Better Eagle in the lobby and use **Replace**.
+
+When Better Eagle replaces the original Eagle, both kinds of preset use the enhanced Eagle. Without the mod, both use regular Eagle. Equipping a preset in either case leaves its saved choice intact for the next time you play in separate mode.
+
 ## Development
 
 Run Build.ps1 in PowerShell with .NET installed. The script uses the existing Roslyn compiler under the sibling Couch Online project and references from the local Smoke game copy. These dependencies are excluded from Git. Run `./Package.ps1 -ManagerOnly` with Python to build the manager ZIP, or `./Package.ps1` to also build the standalone installer from the Couch Online release archive specified in `Package.py`. Use `-UseExistingPlugin` to repackage an already built release DLL unchanged. Keep the version in mod.json and Plugin.cs in sync. Publish the manager ZIP with the versioned filename declared by updates.asset. Run `python -B CheckManager.py` with the sibling manager source available to verify deployment in a disposable library. Add the SHA-256 of each released Presets DLL to PreviousVersions.txt before shipping the next update. Test.ps1 runs a separate automated two-seat game session in Smoke with Steam save writes suppressed. Only run it with a dedicated test copy and Steam signed in. The release contains no automated lobby driver or Steam patches.

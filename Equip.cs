@@ -34,13 +34,15 @@ public sealed partial class Plugin {
  static IEnumerable<Func<bool>> Equip(GameServerLobby g,ClientIdentifier c,int i,Build old,Build b){
   GameServerLobby.UIState S()=>g.uiState;
   State Mode()=>S().GetState(i);
-  if(old.Beast!=b.Beast||old.Variant!=b.Variant){
+  if(old.Beast!=b.Beast||old.Variant!=b.Variant||old.WantsBetterEagle!=b.WantsBetterEagle){
    waiting="Beast";
    g.HandleNavigationCharacterSelectRpc(c);
    yield return ()=>Mode()==State.CHARACTER_NAVIGATE;
    g.HandleCharacterVariantFocusedRpc(c,(int)b.Beast,b.Variant);
+   if(b.Beast==BeastType.Eagle)EagleRoster.Prepare(i,b.WantsBetterEagle);
    g.HandleCharacterVariantSelectedRpc(c,(int)b.Beast,b.Variant);
-   yield return ()=>S().beastIndex[i]==(int)b.Beast&&S().beastVariantIndex[i]==b.Variant;
+   yield return ()=>S().beastIndex[i]==(int)b.Beast&&S().beastVariantIndex[i]==b.Variant
+     &&(b.Beast!=BeastType.Eagle||EagleRoster.Selected(i)==b.WantsBetterEagle);
   }
   if(S().genderIndex[i]!=b.Gender){
    waiting="Gender";g.HandleNavigationGenderRpc(c);

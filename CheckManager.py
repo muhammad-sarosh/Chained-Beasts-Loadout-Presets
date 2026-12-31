@@ -45,6 +45,17 @@ with tempfile.TemporaryDirectory(dir=root) as tmp:
     lib.apply()
     other = game / "BepInEx/plugins/ChainedBeasts.CouchOnline.dll"
     original = other.read_bytes()
+    eagle_package = root.parent / "Chained Beasts Better Eagle" / "BetterEagle-0.3.5.zip"
+    if eagle_package.exists():
+        eagle = lib.add(eagle_package.read_bytes())
+        lib.active.append(eagle)
+        lib.apply()
+        eagle_dll = game / "BepInEx/plugins/chainedbeasts.bettereagle/BetterEagle.dll"
+        assert eagle_dll.is_file() and (game / dll).is_file()
+        lib.active.remove(eagle)
+        lib.apply()
+        assert not eagle_dll.exists() and (game / dll).is_file()
+        print("Passed Better Eagle enable and disable alongside Couch Online")
     lib.active.remove(mod)
     lib.apply()
     assert not (game / dll).exists() and other.read_bytes() == original

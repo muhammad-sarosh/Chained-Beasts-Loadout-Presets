@@ -4,7 +4,7 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using UnityEngine;
 namespace BeastPresets;
-[BepInPlugin("chainedbeasts.presets","Beast Presets","1.3.1")]
+[BepInPlugin("chainedbeasts.presets","Beast Presets","1.4.0")]
 public sealed partial class Plugin:BasePlugin {
  static BepInEx.Logging.ManualLogSource log;
  public override void Load(){
@@ -20,6 +20,7 @@ public sealed partial class Plugin:BasePlugin {
  h.Patch(AccessTools.Method(typeof(GameManager),"Update"),postfix:new HarmonyMethod(typeof(Plugin),nameof(StartTest)));
 #endif
  }
+ internal static void RosterWarning(string message)=>log.LogWarning(message);
  static float lastError;
  static void Reset(){Close();if(root!=null)UnityEngine.Object.Destroy(root);root=null;buttons.Clear();}
  static void Tick(GameServerLobby __instance){

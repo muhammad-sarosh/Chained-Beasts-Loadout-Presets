@@ -10,6 +10,8 @@ namespace BeastPresets;
 public sealed class Build {
  public string Name {get;set;}
  public BeastType Beast {get;set;}
+ public bool IsBetterEagle {get;set;}
+ [JsonIgnore] public bool WantsBetterEagle=>Beast==BeastType.Eagle&&EagleRoster.Resolve(IsBetterEagle);
  public int Variant {get;set;}
  public int Gender {get;set;}
  public int Colour {get;set;}
@@ -18,11 +20,12 @@ public sealed class Build {
  public static Build Capture(GameServerLobby g,int i,string name){
   var s=g.uiState;
   return new Build{Name=name, Beast=(BeastType)s.beastIndex[i],
+   IsBetterEagle=(BeastType)s.beastIndex[i]==BeastType.Eagle&&EagleRoster.Selected(i),
    Variant=s.beastVariantIndex[i],Gender=s.genderIndex[i],Colour=s.colorIndex[i],
    Outfit=(CosmeticType)s.cosmeticIndex[i],
    Slots=Enumerable.Range(0,s.equippedTattoos.Length/s.connected.Length).Select(j=>s.GetEquippedTattoo(i,j)).ToArray()};
  }
- public bool Matches(Build b)=>Beast==b.Beast&&Variant==b.Variant&&Gender==b.Gender&&Colour==b.Colour&&Outfit==b.Outfit&&Slots.SequenceEqual(b.Slots);
+ public bool Matches(Build b)=>Beast==b.Beast&&WantsBetterEagle==b.WantsBetterEagle&&Variant==b.Variant&&Gender==b.Gender&&Colour==b.Colour&&Outfit==b.Outfit&&Slots.SequenceEqual(b.Slots);
 }
 static class Library {
  static readonly JsonSerializerOptions options=new(){WriteIndented=true,Converters={new JsonStringEnumConverter()}};
@@ -43,5 +46,3 @@ static class Library {
   else File.Move(path+".tmp",path);
  }
 }
-
-
